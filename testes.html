@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>B-Prot — Smart Insect Monitoring</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root {
+  --bg:        #0d1117;
+  --surface:   #161b22;
+  --surface2:  #1c2230;
+  --border:    #30363d;
+  --border2:   #21262d;
+  --text:      #e6edf3;
+  --muted:     #7d8590;
+  --blue:      #2f81f7;
+  --blue-dim:  #1a4a8a;
+  --green:     #3fb950;
+  --green-dim: #1a4a2a;
+  --red:       #f85149;
+  --red-dim:   #4a1a1a;
+  --amber:     #e3b341;
+  --amber-dim: #4a3a1a;
+  --radius-sm: 6px;
+  --radius:    10px;
+  --radius-lg: 14px;
+  --font: 'Inter', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width:6px; height:6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius:3px; }
+
+/* ══════════════════════════════════
+   LOGIN
+══════════════════════════════════ */
+#loginPage {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--bg);
+}
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 40px 36px;
+}
+
+.login-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--blue-dim);
+  border: 1px solid var(--blue);
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  padding: 5px 12px;
+  border-radius: 20px;
+  margin-bottom: 20px;
+  text-transform: uppercase;
+}
+
+.login-card h1 {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.login-card p {
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 28px;
+}
+
+.field-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.field-input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  transition: border-color .2s;
+  outline: none;
+}
+.field-input:focus { border-color: var(--blue); }
+.field-input::placeholder { color: var(--muted); }
+
+.login-btn {
+  width: 100%;
+  background: var(--blue);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 11px;
+  cursor: pointer;
+  transition: opacity .2s, transform .1s;
+  margin-top: 4px;
+}
+.login-btn:hover  { opacity: .88; }
+.login-btn:active { transform: scale(.98); }
+
+#loginError {
+  font-size: 13px;
+  color: var(--red);
+  margin-top: 10px;
+  display: none;
+}
+
+.login-hint {
+  margin-top: 20px;
+  padding: 12px 14px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.8;
+}
+.login-hint code {
+  font-family: var(--mono);
+  color: var(--text);
+  background: var(--border);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+/* ══════════════════════════════════
+   DASHBOARD
+══════════════════════════════════ */
+#dashboardPage { display: none; min-height: 100vh; }
+
+/* ── TOPBAR ── */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(13,17,23,.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-icon {
+  width: 34px; height: 34px;
+  background: var(--blue-dim);
+  border: 1px solid var(--blue);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; color: var(--blue);
+}
+
+.brand-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -.01em;
+}
+.brand-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.live-dot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--green);
+  font-weight: 500;
+}
+.live-dot::before {
+  content: '';
+  width: 7px; height: 7px;
+  background: var(--green);
+  border-radius: 50%;
+  animation: pulse 1.5s infinite;
+}
+@keyframes pulse {
+  0%,100% { opacity:1; transform:scale(1); }
+  50%      { opacity:.4; transform:scale(.8); }
+}
+
+#clockDisplay {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.btn-logout {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: var(--radius-sm);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: border-color .2s, color .2s;
+}
+.btn-logout:hover { border-color: var(--red); color: var(--red); }
+
+/* ── ALERT BANNER ── */
+#alertBanner {
+  display: none;
+  margin: 16px 24px 0;
+  background: var(--red-dim);
+  border: 1px solid var(--red);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  animation: slideDown .3s ease;
+}
+@keyframes slideDown {
+  from { opacity:0; transform:translateY(-8px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+.alert-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.alert-header span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--red);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-clear-alert {
+  background: transparent;
+  border: 1px solid var(--red);
+  color: var(--red);
+  border-radius: var(--radius-sm);
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: background .2s;
+}
+.btn-clear-alert:hover { background: var(--red); color: #fff; }
+
+#alertList {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+#alertList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #fca5a5;
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(248,81,73,.2);
+}
+#alertList li:last-child { border-bottom: none; }
+.alert-time { font-family: var(--mono); font-size: 11px; color: var(--red); min-width: 72px; }
+.alert-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--red);
+  color: #fff;
+  min-width: 88px;
+  text-align: center;
+  letter-spacing: .03em;
+}
+
+/* ── MAIN LAYOUT ── */
+.main {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 20px 24px 40px;
+}
+
+.section-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border2);
+}
+
+/* ── METRIC CARDS ── */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.metric-card {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color .2s, transform .2s;
+  cursor: default;
+}
+.metric-card:hover {
+  border-color: var(--border);
+  transform: translateY(-2px);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.card-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.card-icon {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px;
+}
+.card-icon.blue   { background: var(--blue-dim);  color: var(--blue); }
+.card-icon.green  { background: var(--green-dim); color: var(--green); }
+.card-icon.red    { background: var(--red-dim);   color: var(--red); }
+.card-icon.amber  { background: var(--amber-dim); color: var(--amber); }
+
+.card-value {
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1;
+}
+.card-value.green { color: var(--green); }
+.card-value.red   { color: var(--red); }
+.card-value.amber { color: var(--amber); }
+
+.card-footer {
+  font-size: 11px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* ── CONTROL PANEL ── */
+.control-panel {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.control-panel-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  min-width: 100px;
+}
+
+.btn-group {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ctrl-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 14px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, transform .1s;
+  background: transparent;
+  color: var(--muted);
+}
+.ctrl-btn:active { transform: scale(.97); }
+.ctrl-btn.on  { border-color: var(--green); color: var(--green); }
+.ctrl-btn.on:hover  { background: var(--green-dim); }
+.ctrl-btn.off { border-color: var(--red); color: var(--red); }
+.ctrl-btn.off:hover { background: var(--red-dim); }
+.ctrl-btn.auto { border-color: var(--border); color: var(--muted); }
+.ctrl-btn.auto:hover { border-color: var(--blue); color: var(--blue); }
+.ctrl-btn.auto.active { border-color: var(--blue); color: var(--blue); background: var(--blue-dim); }
+
+.mode-pill {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  padding: 5px 12px;
+  border-radius: 20px;
+}
+.mode-pill.auto   { color: var(--blue);  border-color: var(--blue-dim); }
+.mode-pill.manual { color: var(--amber); border-color: var(--amber-dim); }
+
+/* ── STATUS BAR ── */
+.status-bar {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 12px 18px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.status-dot.green { background: var(--green); }
+.status-dot.amber { background: var(--amber); animation: pulse 1s infinite; }
+#statusText { color: var(--text); }
+
+/* ── CHARTS GRID ── */
+.charts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+@media (max-width: 780px) {
+  .charts-grid { grid-template-columns: 1fr; }
+}
+
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+}
+.chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.chart-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.chart-title i { color: var(--muted); }
+.chart-unit {
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-family: var(--mono);
+}
+.chart-wrap { position:relative; height:200px; }
+
+/* ── FOOTER ── */
+.dash-footer {
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+  padding: 20px 0 0;
+  border-top: 1px solid var(--border2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.dash-footer i { color: var(--blue); }
+
+/* ── FORGOT PASSWORD LINK ── */
+.forgot-link {
+  display: block;
+  text-align: right;
+  font-size: 12px;
+  color: var(--blue);
+  text-decoration: none;
+  margin-top: -10px;
+  margin-bottom: 18px;
+  cursor: pointer;
+  transition: opacity .2s;
+  background: none;
+  border: none;
+  font-family: var(--font);
+  padding: 0;
+}
+.forgot-link:hover { opacity: .75; text-decoration: underline; }
+
+/* ── MODAL OVERLAY ── */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.65);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-overlay.open { display: flex; }
+
+.modal-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 32px 30px;
+  animation: modalIn .2s ease;
+}
+@keyframes modalIn {
+  from { opacity:0; transform:scale(.95) translateY(10px); }
+  to   { opacity:1; transform:scale(1)   translateY(0); }
+}
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.modal-header h2 {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+.modal-close {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: color .2s, background .2s;
+  line-height: 1;
+}
+.modal-close:hover { color: var(--text); background: var(--surface2); }
+
+.modal-desc {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 22px;
+  line-height: 1.6;
+}
+
+.modal-step { display: none; }
+.modal-step.active { display: block; }
+
+.modal-btn {
+  width: 100%;
+  background: var(--blue);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 11px;
+  cursor: pointer;
+  transition: opacity .2s, transform .1s;
+  margin-top: 4px;
+}
+.modal-btn:hover  { opacity: .88; }
+.modal-btn:active { transform: scale(.98); }
+.modal-btn.secondary {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  margin-top: 8px;
+}
+.modal-btn.secondary:hover { border-color: var(--text); color: var(--text); }
+.modal-btn.success {
+  background: var(--green-dim);
+  border: 1px solid var(--green);
+  color: var(--green);
+}
+
+.modal-info {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 18px;
+  line-height: 1.7;
+  display: flex;
+  gap: 10px;
+}
+.modal-info i { color: var(--amber); flex-shrink:0; margin-top:2px; }
+
+.modal-success-icon {
+  width: 48px; height: 48px;
+  background: var(--green-dim);
+  border: 1px solid var(--green);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; color: var(--green);
+  margin: 0 auto 16px;
+}
+
+#fpError {
+  font-size: 12px;
+  color: var(--red);
+  margin-top: 8px;
+  display: none;
+}
+#fpError i { margin-right: 4px; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 640px) {
+  .topbar { padding: 0 16px; }
+  .main   { padding: 16px 16px 32px; }
+  #alertBanner { margin: 12px 16px 0; }
+  .cards-grid { grid-template-columns: repeat(2,1fr); gap:8px; }
+  .control-panel { gap: 10px; }
+  .mode-pill { margin-left: 0; }
+  .topbar-right #clockDisplay { display: none; }
+}
+@media (max-width: 380px) {
+  .cards-grid { grid-template-columns: 1fr 1fr; }
+  .card-value { font-size: 18px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN ══ -->
+<div id="loginPage">
+  <div class="login-card">
+    <div class="login-badge"><i class="fas fa-bug"></i> B-Prot IoT</div>
+    <h1>Selamat datang</h1>
+    <p>Masuk untuk mengakses dashboard monitoring sistem pembasmi serangga.</p>
+
+    <label class="field-label" for="username">Username</label>
+    <input class="field-input" type="text" id="username" placeholder="Masukkan username" autocomplete="username">
+
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+      <label class="field-label" for="password" style="margin-bottom:0;">Password</label>
+      <button class="forgot-link" onclick="openForgot()">Lupa password?</button>
+    </div>
+    <input class="field-input" type="password" id="password" placeholder="Masukkan password" autocomplete="current-password">
+
+    <button class="login-btn" onclick="login()">
+      <i class="fas fa-right-to-bracket"></i> Masuk ke Dashboard
+    </button>
+    <p id="loginError"><i class="fas fa-circle-exclamation"></i> Username atau password salah.</p>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══ FORGOT PASSWORD MODAL ══ -->
+<div class="modal-overlay" id="forgotModal">
+  <div class="modal-card">
+
+    <!-- STEP 1: masukkan username -->
+    <div class="modal-step active" id="fpStep1">
+      <div class="modal-header">
+        <h2>Lupa Password</h2>
+        <button class="modal-close" onclick="closeForgot()" aria-label="Tutup"><i class="fas fa-xmark"></i></button>
+      </div>
+      <p class="modal-desc">Masukkan username akun Anda. Kami akan menampilkan petunjuk reset password untuk akun tersebut.</p>
+
+      <div class="modal-info">
+        <i class="fas fa-circle-info"></i>
+        <span>Karena ini adalah sistem embedded IoT, reset password hanya dapat dilakukan oleh administrator perangkat secara langsung.</span>
+      </div>
+
+      <label class="field-label" for="fpUsername">Username</label>
+      <input class="field-input" type="text" id="fpUsername" placeholder="Masukkan username Anda">
+      <p id="fpError"><i class="fas fa-circle-exclamation"></i> Username tidak ditemukan.</p>
+
+      <button class="modal-btn" onclick="fpVerify()">
+        <i class="fas fa-magnifying-glass"></i> Cari Akun
+      </button>
+      <button class="modal-btn secondary" onclick="closeForgot()">Batal</button>
+    </div>
+
+    <!-- STEP 2: instruksi reset -->
+    <div class="modal-step" id="fpStep2">
+      <div class="modal-header">
+        <h2>Akun Ditemukan</h2>
+        <button class="modal-close" onclick="closeForgot()" aria-label="Tutup"><i class="fas fa-xmark"></i></button>
+      </div>
+      <p class="modal-desc">Ikuti langkah-langkah berikut untuk mereset password Anda.</p>
+
+      <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px;">
+        <div style="display:flex; gap:12px; align-items:flex-start;">
+          <div style="width:24px;height:24px;border-radius:50%;background:var(--blue-dim);border:1px solid var(--blue);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--blue);flex-shrink:0;">1</div>
+          <div style="font-size:13px;color:var(--muted);line-height:1.6;">Hubungi administrator sistem B-Prot di lokasi perangkat terpasang.</div>
+        </div>
+        <div style="display:flex; gap:12px; align-items:flex-start;">
+          <div style="width:24px;height:24px;border-radius:50%;background:var(--blue-dim);border:1px solid var(--blue);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--blue);flex-shrink:0;">2</div>
+          <div style="font-size:13px;color:var(--muted);line-height:1.6;">Tunjukkan ID Perangkat: <code style="font-family:var(--mono);color:var(--text);background:var(--border);padding:2px 6px;border-radius:3px;font-size:12px;">BPROT-E3-001</code></div>
+        </div>
+        <div style="display:flex; gap:12px; align-items:flex-start;">
+          <div style="width:24px;height:24px;border-radius:50%;background:var(--blue-dim);border:1px solid var(--blue);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--blue);flex-shrink:0;">3</div>
+          <div style="font-size:13px;color:var(--muted);line-height:1.6;">Admin akan mereset password dan memberikan kredensial baru kepada Anda secara langsung.</div>
+        </div>
+      </div>
+
+      <div class="modal-info">
+        <i class="fas fa-envelope"></i>
+        <span>Atau kirim email ke <span style="color:var(--blue);">admin@bprot.local</span> dengan subjek <strong style="color:var(--text);">Reset Password [Username]</strong>.</span>
+      </div>
+
+      <button class="modal-btn success" onclick="closeForgot()">
+        <i class="fas fa-check"></i> Mengerti, Tutup
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ DASHBOARD ══ -->
+<div id="dashboardPage">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-icon"><i class="fas fa-bug"></i></div>
+      <div>
+        <div class="brand-name">B-Prot</div>
+        <div class="brand-sub">Smart Monitoring Dashboard</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="live-dot">Live</span>
+      <span id="clockDisplay">--:--:--</span>
+      <button class="btn-logout" onclick="logout()">
+        <i class="fas fa-right-from-bracket"></i> Keluar
+      </button>
+    </div>
+  </header>
+
+  <!-- ALERT BANNER -->
+  <div id="alertBanner">
+    <div class="alert-header">
+      <span><i class="fas fa-triangle-exclamation"></i> Kondisi Abnormal Terdeteksi</span>
+      <button class="btn-clear-alert" onclick="clearAlerts()">Hapus semua</button>
+    </div>
+    <ul id="alertList"></ul>
+  </div>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <div class="section-label">Sensor &amp; Status</div>
+
+    <!-- METRIC CARDS -->
+    <div class="cards-grid">
+
+      <div class="metric-card">
+        <div class="card-header">
+          <span class="card-title">Tegangan Baterai</span>
+          <span class="card-icon blue"><i class="fas fa-battery-three-quarters"></i></span>
+        </div>
+        <div id="voltage" class="card-value">12.0 V</div>
+        <div class="card-footer"><i class="fas fa-circle" style="font-size:6px;color:var(--green)"></i> Normal</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="card-header">
+          <span class="card-title">Arus Sistem</span>
+          <span class="card-icon blue"><i class="fas fa-bolt"></i></span>
+        </div>
+        <div id="current" class="card-value">1.0 A</div>
+        <div class="card-footer"><i class="fas fa-circle" style="font-size:6px;color:var(--green)"></i> Normal</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="card-header">
+          <span class="card-title">Intensitas Cahaya</span>
+          <span class="card-icon amber"><i class="fas fa-sun"></i></span>
+        </div>
+        <div id="light" class="card-value">2000 Lux</div>
+        <div class="card-footer" id="lightMode"><i class="fas fa-circle" style="font-size:6px"></i> —</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="card-header">
+          <span class="card-title">Status Lampu UV</span>
+          <span class="card-icon red"><i class="fas fa-lightbulb"></i></span>
+        </div>
+        <div id="uv" class="card-value red">OFF</div>
+        <div class="card-footer">Lampu perangkap serangga</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="card-header">
+          <span class="card-title">Tegangan Kejut</span>
+          <span class="card-icon red"><i class="fas fa-bolt-lightning"></i></span>
+        </div>
+        <div id="shockVoltage" class="card-value red">0 VDC</div>
+        <div class="card-footer">Grid elektroda aktif</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="card-header">
+          <span class="card-title">Sistem Keamanan</span>
+          <span class="card-icon green"><i class="fas fa-shield-halved"></i></span>
+        </div>
+        <div id="security" class="card-value green">AMAN</div>
+        <div class="card-footer">Sensor getaran perangkat</div>
+      </div>
+
+      <div class="metric-card">
+        <div class="card-header">
+          <span class="card-title">Kapasitas Baterai</span>
+          <span class="card-icon blue"><i class="fas fa-car-battery"></i></span>
+        </div>
+        <div id="battery" class="card-value">100%</div>
+        <div class="card-footer" id="batteryBar" style="flex-direction:column;align-items:flex-start;gap:4px;">
+          <div style="width:100%;height:4px;background:var(--border);border-radius:2px;">
+            <div id="batteryFill" style="height:100%;border-radius:2px;background:var(--green);width:100%;transition:width .5s;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="metric-card">
+        <div class="card-header">
+          <span class="card-title">Sensor Getaran</span>
+          <span class="card-icon green"><i class="fas fa-bell"></i></span>
+        </div>
+        <div id="vibration" class="card-value green">NORMAL</div>
+        <div class="card-footer">Deteksi gangguan fisik</div>
+      </div>
+
+    </div>
+
+    <!-- CONTROL PANEL -->
+    <div class="section-label">Kontrol UV</div>
+    <div class="control-panel">
+      <span class="control-panel-title">Lampu UV</span>
+      <div class="btn-group">
+        <button class="ctrl-btn on" onclick="uvOn()">
+          <i class="fas fa-lightbulb"></i> UV ON
+        </button>
+        <button class="ctrl-btn off" onclick="uvOff()">
+          <i class="fas fa-lightbulb"></i> UV OFF
+        </button>
+        <button class="ctrl-btn auto active" id="btnAuto" onclick="uvAuto()">
+          <i class="fas fa-wand-magic-sparkles"></i> AUTO
+        </button>
+      </div>
+      <span class="mode-pill auto" id="modePill">
+        <i class="fas fa-circle-info"></i> AUTO — mengikuti sensor cahaya
+      </span>
+    </div>
+
+    <!-- STATUS BAR -->
+    <div class="status-bar">
+      <span class="status-dot green" id="statusDot"></span>
+      <span id="statusText">Sistem standby — menunggu kondisi gelap.</span>
+    </div>
+
+    <!-- CHARTS -->
+    <div class="section-label">Grafik Real-time</div>
+    <div class="charts-grid">
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">
+            <i class="fas fa-chart-line"></i> Tegangan Baterai
+          </span>
+          <span class="chart-unit">Volt</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="voltageChart"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">
+            <i class="fas fa-bolt-lightning"></i> Tegangan Kejut
+          </span>
+          <span class="chart-unit">VDC</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="shockChart"></canvas>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- FOOTER -->
+    <div class="dash-footer">
+      <i class="fas fa-bug"></i>
+      B-Prot Smart Monitoring Dashboard &mdash; PPTE E3
+    </div>
+
+  </main>
+</div>
+
+<script>
+/* ── CLOCK ── */
+function updateClock(){
+  document.getElementById("clockDisplay").textContent =
+    new Date().toLocaleTimeString("id-ID");
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* ── FORGOT PASSWORD ── */
+const validUsers = ["admin"];
+
+function openForgot(){
+  document.getElementById("fpUsername").value = "";
+  document.getElementById("fpError").style.display = "none";
+  document.getElementById("fpStep1").className = "modal-step active";
+  document.getElementById("fpStep2").className = "modal-step";
+  document.getElementById("forgotModal").classList.add("open");
+}
+function closeForgot(){
+  document.getElementById("forgotModal").classList.remove("open");
+}
+function fpVerify(){
+  const u = document.getElementById("fpUsername").value.trim();
+  const err = document.getElementById("fpError");
+  if(validUsers.includes(u)){
+    err.style.display = "none";
+    document.getElementById("fpStep1").className = "modal-step";
+    document.getElementById("fpStep2").className = "modal-step active";
+  } else {
+    err.style.display = "block";
+  }
+}
+document.getElementById("fpUsername").addEventListener("keydown", e => {
+  if(e.key === "Enter") fpVerify();
+});
+document.getElementById("forgotModal").addEventListener("click", function(e){
+  if(e.target === this) closeForgot();
+});
+
+/* ── LOGIN ── */
+function login(){
+  const u = document.getElementById("username").value;
+  const p = document.getElementById("password").value;
+  const err = document.getElementById("loginError");
+  if(u==="admin" && p==="bprot123"){
+    document.getElementById("loginPage").style.display  = "none";
+    document.getElementById("dashboardPage").style.display = "block";
+    err.style.display = "none";
+  } else {
+    err.style.display = "block";
+  }
+}
+document.getElementById("password").addEventListener("keydown", e => {
+  if(e.key === "Enter") login();
+});
+
+function logout(){
+  document.getElementById("dashboardPage").style.display = "none";
+  document.getElementById("loginPage").style.display     = "flex";
+}
+
+/* ── UV CONTROL ── */
+let uvMode = "auto";
+let uvStatus = false;
+
+function uvOn()   { uvMode="on";   uvStatus=true;  updateModeUI(); }
+function uvOff()  { uvMode="off";  uvStatus=false; updateModeUI(); }
+function uvAuto() { uvMode="auto";                 updateModeUI(); }
+
+function updateModeUI(){
+  const btn  = document.getElementById("btnAuto");
+  const pill = document.getElementById("modePill");
+  if(uvMode==="auto"){
+    btn.classList.add("active");
+    pill.className = "mode-pill auto";
+    pill.innerHTML = '<i class="fas fa-circle-info"></i> AUTO — mengikuti sensor cahaya';
+  } else {
+    btn.classList.remove("active");
+    pill.className = "mode-pill manual";
+    pill.innerHTML = uvMode==="on"
+      ? '<i class="fas fa-circle-info"></i> MANUAL — UV dipaksa ON'
+      : '<i class="fas fa-circle-info"></i> MANUAL — UV dipaksa OFF';
+  }
+}
+
+/* ── ALERTS ── */
+let alertItems = [];
+function addAlert(kategori, pesan){
+  const time = new Date().toLocaleTimeString("id-ID");
+  alertItems.unshift({ time, kategori, pesan });
+  if(alertItems.length > 30) alertItems.pop();
+  renderAlerts();
+}
+function renderAlerts(){
+  const banner = document.getElementById("alertBanner");
+  if(alertItems.length===0){ banner.style.display="none"; return; }
+  banner.style.display = "block";
+  document.getElementById("alertList").innerHTML = alertItems.map(a=>`
+    <li>
+      <span class="alert-time">${a.time}</span>
+      <span class="alert-badge">${a.kategori}</span>
+      <span>${a.pesan}</span>
+    </li>`).join("");
+}
+function clearAlerts(){ alertItems=[]; renderAlerts(); }
+
+/* ── CHARTS ── */
+const chartDefaults = {
+  responsive: true,
+  maintainAspectRatio: false,
+  animation: { duration: 400 },
+  plugins: { legend: { display:false } },
+  scales: {
+    x: {
+      ticks: { color:"#7d8590", font:{ family:"'JetBrains Mono',monospace", size:10 }, maxTicksLimit:6 },
+      grid:  { color:"#21262d" }
+    },
+    y: {
+      ticks: { color:"#7d8590", font:{ family:"'JetBrains Mono',monospace", size:10 } },
+      grid:  { color:"#21262d" }
+    }
+  }
+};
+
+let vLabels=[], vData=[];
+const voltageChart = new Chart(document.getElementById("voltageChart"),{
+  type:"line",
+  data:{
+    labels: vLabels,
+    datasets:[{
+      label:"Tegangan (V)",
+      data: vData,
+      borderColor:"#2f81f7",
+      backgroundColor:"rgba(47,129,247,.08)",
+      borderWidth:2,
+      pointRadius:3,
+      pointBackgroundColor:"#2f81f7",
+      fill:true,
+      tension:0.4
+    }]
+  },
+  options: chartDefaults
+});
+
+let sLabels=[], sData=[];
+const shockChart = new Chart(document.getElementById("shockChart"),{
+  type:"line",
+  data:{
+    labels: sLabels,
+    datasets:[{
+      label:"Kejut (VDC)",
+      data: sData,
+      borderColor:"#f85149",
+      backgroundColor:"rgba(248,81,73,.08)",
+      borderWidth:2,
+      pointRadius:3,
+      pointBackgroundColor:"#f85149",
+      fill:true,
+      tension:0.4
+    }]
+  },
+  options: chartDefaults
+});
+
+/* ── SIMULATION LOOP ── */
+setInterval(()=>{
+  const voltage = parseFloat((11 + Math.random()*3).toFixed(2));
+  const current = parseFloat((0.5 + Math.random()*2).toFixed(2));
+  const light   = Math.floor(Math.random()*5000);
+  const battery = Math.floor((voltage/14)*100);
+  const time    = new Date().toLocaleTimeString("id-ID");
+
+  /* Values */
+  document.getElementById("voltage").textContent = voltage.toFixed(2)+" V";
+  document.getElementById("current").textContent = current.toFixed(2)+" A";
+  document.getElementById("light").textContent   = light+" Lux";
+  document.getElementById("battery").textContent = battery+"%";
+
+  /* Battery bar */
+  const fill = document.getElementById("batteryFill");
+  fill.style.width = battery+"%";
+  fill.style.background = battery>50?"var(--green)":battery>25?"var(--amber)":"var(--red)";
+
+  /* Light mode label */
+  const lm = document.getElementById("lightMode");
+  if(light<1000){
+    lm.innerHTML = '<i class="fas fa-circle" style="font-size:6px;color:var(--amber)"></i> Mode Malam';
+  } else {
+    lm.innerHTML = '<i class="fas fa-circle" style="font-size:6px;color:var(--green)"></i> Mode Siang';
+  }
+
+  /* Auto UV */
+  if(uvMode==="auto") uvStatus = light < 1000;
+
+  /* UV display */
+  const uvEl = document.getElementById("uv");
+  if(uvStatus){ uvEl.textContent="ON";  uvEl.className="card-value green"; }
+  else        { uvEl.textContent="OFF"; uvEl.className="card-value red";   }
+
+  /* Shock */
+  const shock = uvStatus ? Math.floor(800+Math.random()*700) : 0;
+  const shEl  = document.getElementById("shockVoltage");
+  shEl.textContent = shock+" VDC";
+  shEl.className   = shock>0 ? "card-value amber" : "card-value red";
+
+  /* Battery alert */
+  if(battery < 30) addAlert("BATTERY LOW", "Level baterai "+battery+"%");
+
+  /* Vibration */
+  if(Math.random()>0.95){
+    document.getElementById("security").textContent  = "BAHAYA";
+    document.getElementById("security").className    = "card-value red";
+    document.getElementById("vibration").textContent = "TERDETEKSI";
+    document.getElementById("vibration").className   = "card-value red";
+    addAlert("SECURITY","Getaran mencurigakan terdeteksi");
+  } else {
+    document.getElementById("security").textContent  = "AMAN";
+    document.getElementById("security").className    = "card-value green";
+    document.getElementById("vibration").textContent = "NORMAL";
+    document.getElementById("vibration").className   = "card-value green";
+  }
+
+  /* Status bar */
+  const dot  = document.getElementById("statusDot");
+  const stat = document.getElementById("statusText");
+  if(uvStatus){
+    dot.className = "status-dot amber";
+    stat.textContent = "Sistem aktif — Tegangan kejut "+shock+" VDC | Cahaya "+light+" Lux";
+  } else {
+    dot.className = "status-dot green";
+    stat.textContent = "Sistem standby — Cahaya "+light+" Lux | Baterai "+battery+"%";
+  }
+
+  /* Charts */
+  vLabels.push(time); vData.push(voltage);
+  sLabels.push(time); sData.push(shock);
+  if(vLabels.length>15){ vLabels.shift(); vData.shift(); }
+  if(sLabels.length>15){ sLabels.shift(); sData.shift(); }
+  voltageChart.update();
+  shockChart.update();
+
+}, 2000);
+</script>
+</body>
+</html>
